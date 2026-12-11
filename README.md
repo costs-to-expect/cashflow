@@ -24,10 +24,11 @@ hard-coded two-user allow-list and no public registration.
 - **Percentage-based splitting** — record an expense once and share it across
   as many resources as needed by percentage, rather than duplicating it per
   resource.
-- **Recurring expenses** — set a monthly cost up once; a daily scheduled
-  command posts it automatically on its due date, split the same way every
-  time. Recurring templates live in this app's own database — the API has no
-  recurring concept.
+- **Recurring expenses** — set a monthly cost up once; it is posted
+  automatically when you sign in, split the same way every time, with any
+  months you missed while away added on their own due dates. Recurring
+  templates live in this app's own database — the API has no recurring
+  concept.
 - **Reporting periods** — define recurring day/month-boundary windows (e.g.
   "6 April → 5 April") and see running totals for the current instance of
   each one, per resource and combined across all resources, alongside an
@@ -79,7 +80,6 @@ composer setup
 |---|---|
 | `API_URL` | Base URL of the Costs to Expect API instance |
 | `API_DEFAULT_CURRENCY_ID` | Default currency pre-selected on the expense form |
-| `API_SERVICE_TOKEN` | Long-lived token used by the recurring-expense scheduler, which runs outside any signed-in user's session |
 | `APP_ALLOWED_EMAILS` | Comma-separated list of emails allowed to sign in |
 | `APP_RESOURCE_TERM` / `APP_RESOURCE_TERM_PLURAL` | Default singular/plural naming for a resource in the UI, before a resource type has its own naming set from Settings |
 
@@ -115,7 +115,17 @@ calculation.
 
 ## Recurring expenses
 
-`php artisan expense:process-recurring` finds active recurring templates due
-today (or overdue) and posts them to the API, guarding against double-posting
-if the scheduler fires more than once for the same date. It's scheduled to
-run daily via `routes/console.php`.
+Nothing posts on a schedule. When a signed-in user has recurring expenses
+due (on sign-in, and on the first page load of each day) a background job
+posts every occurrence that has fallen due, oldest first, each on its own due
+date, using **that user's** API token, so there is no service token. The token
+only lives in the (encrypted) queued job.
+
+Posting an occurrence is safe to retry: the run is claimed before anything is
+posted and each item's id is saved as it is created, so a failure part way
+through a split carries on from where it stopped rather than duplicating.
+
+Jobs go through Laravel's queue. `.env.example` uses `QUEUE_CONNECTION=sync`,
+so locally they run inline at sign-in. In production use
+`QUEUE_CONNECTION=database` and run a worker (`php artisan queue:work`),
+otherwise the jobs queue and never run.

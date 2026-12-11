@@ -56,20 +56,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Background service token
-    |--------------------------------------------------------------------------
-    |
-    | The recurring-expense scheduler runs outside any signed-in user's
-    | browser session, so it can't use the bearer-token cookie. It uses this
-    | long-lived API token instead (generate one by signing in once via
-    | POST /v3/auth/login and keep the returned token here).
-    |
-    */
-
-    'service_token' => env('API_SERVICE_TOKEN'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Sign-in allow-list
     |--------------------------------------------------------------------------
     |

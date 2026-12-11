@@ -21,7 +21,12 @@ use App\Service\Api\ApiService;
  */
 class CreateExpense
 {
-    public function __construct(private readonly ApiService $api) {}
+    private readonly AssignItemCategory $assignItemCategory;
+
+    public function __construct(private readonly ApiService $api)
+    {
+        $this->assignItemCategory = new AssignItemCategory($api);
+    }
 
     /**
      * @param  array{name: string, description: ?string, effective_date: string, currency_id: string, total: string, publish_after?: ?string, category_id?: ?string, subcategory_id?: ?string}  $expense
@@ -31,31 +36,8 @@ class CreateExpense
     {
         $created = [];
 
-        // The API requires "0.00" formatting - a decimal column round-tripped
-        // through SQLite (no fixed-point storage) can come back as "20".
-        $total = number_format((float) $expense['total'], 2, '.', '');
-
         foreach ($allocations as $allocation) {
-            $payload = [
-                'name' => $expense['name'],
-                'description' => $expense['description'],
-                'effective_date' => $expense['effective_date'],
-                'currency_id' => $expense['currency_id'],
-                'total' => $total,
-            ];
-
-            // The API defaults percentage to 100 when it's not sent.
-            if ((int) $allocation['percentage'] !== 100) {
-                $payload['percentage'] = $allocation['percentage'];
-            }
-
-            // Optional: left out, the expense counts straight away. Every item of a
-            // split shares the one date.
-            if (! empty($expense['publish_after'])) {
-                $payload['publish_after'] = $expense['publish_after'];
-            }
-
-            $response = $this->api->createItem($allocation['resource_id'], $payload);
+            $response = $this->api->createItem($allocation['resource_id'], ExpenseItemPayload::make($expense, $allocation));
 
             if ($response['status'] !== 200 && $response['status'] !== 201) {
                 if ($response['status'] === 422) {
@@ -64,7 +46,7 @@ class CreateExpense
 
                 return ApiActionResult::failed(
                     "Failed to create the expense for resource {$allocation['resource_id']}, ".
-                    "created {$this->countCreated($created)} of ".count($allocations).' so far.'
+                    'created '.count($created).' of '.count($allocations).' so far.'
                 );
             }
 
@@ -86,26 +68,10 @@ class CreateExpense
      */
     private function assignCategory(string $resourceId, string $itemId, string $categoryId, ?string $subcategoryId): void
     {
-        $assigned = $this->api->assignItemCategory($resourceId, $itemId, $categoryId);
+        $assignment = ($this->assignItemCategory)($resourceId, $itemId, $categoryId, $subcategoryId);
 
-        if (! in_array($assigned['status'], [200, 201], true)) {
-            report(new \RuntimeException("Failed to assign category {$categoryId} to item {$itemId}: status {$assigned['status']}"));
-
-            return;
+        if (! $assignment->ok()) {
+            report(new \RuntimeException($assignment->message));
         }
-
-        if ($subcategoryId !== null) {
-            $itemCategoryId = $assigned['content']['id'];
-            $assignedSub = $this->api->assignItemSubcategory($resourceId, $itemId, $itemCategoryId, $subcategoryId);
-
-            if (! in_array($assignedSub['status'], [200, 201], true)) {
-                report(new \RuntimeException("Failed to assign subcategory {$subcategoryId} to item {$itemId}: status {$assignedSub['status']}"));
-            }
-        }
-    }
-
-    private function countCreated(array $created): int
-    {
-        return count($created);
     }
 }

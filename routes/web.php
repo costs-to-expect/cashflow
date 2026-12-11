@@ -15,6 +15,7 @@ use App\Http\Controllers\View\ResourceTypeController as ResourceTypeView;
 use App\Http\Controllers\View\SeoController;
 use App\Http\Controllers\View\SettingsController as SettingsView;
 use App\Http\Middleware\EnsureCategoriesEnabled;
+use App\Http\Middleware\QueueRecurringExpensesDaily;
 use App\Http\Middleware\ResolveResourceType;
 use Illuminate\Support\Facades\Route;
 
@@ -28,7 +29,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/sign-in', [AuthenticationAction::class, 'signIn'])->name('auth.sign-in.action');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', QueueRecurringExpensesDaily::class])->group(function () {
     Route::get('/sign-out', [AuthenticationAction::class, 'signOut'])->name('auth.sign-out.action');
 
     Route::get('/resource-types', [ResourceTypeView::class, 'index'])->name('resource-types.index');

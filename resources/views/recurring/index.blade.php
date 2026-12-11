@@ -19,10 +19,10 @@
                                 {{ $recurringExpense->allocations->map(fn ($a) => ($resourcesById[$a->resource_id]['name'] ?? '?').' ('.$a->percentage.'%)')->implode(', ') }}
                             </p>
                             <p class="mt-1 text-xs text-gray-500">
-                                @if ($recurringExpense->active)
-                                    Next run <span class="font-medium text-gray-700">{{ $recurringExpense->next_run_date->format('D j M Y') }}</span>
-                                @elseif ($recurringExpense->ends_on && $recurringExpense->ends_on->isPast())
+                                @if ($recurringExpense->hasEnded())
                                     Ended {{ $recurringExpense->ends_on->format('j M Y') }}
+                                @elseif ($recurringExpense->active)
+                                    Next run <span class="font-medium text-gray-700">{{ $recurringExpense->next_run_date->format('D j M Y') }}</span>
                                 @else
                                     Paused
                                 @endif
