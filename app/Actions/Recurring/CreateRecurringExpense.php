@@ -23,6 +23,8 @@ class CreateRecurringExpense
         $dayOfMonth = (int) $expense['day_of_month'];
         $startsOn = Carbon::parse($expense['starts_on']);
 
+        // From the start date, not today: a start date in the past is meant to
+        // backfill, the first occurrence on or after it is the first to post.
         $nextRunDate = ($this->nextRunDate)($dayOfMonth, $startsOn);
 
         $recurringExpense = DB::transaction(function () use ($resourceType, $expense, $allocations, $nextRunDate, $dayOfMonth, $startsOn) {
@@ -39,7 +41,6 @@ class CreateRecurringExpense
                 'starts_on' => $startsOn,
                 'ends_on' => $expense['ends_on'],
                 'next_run_date' => $nextRunDate,
-                'active' => true,
             ]);
 
             foreach ($allocations as $index => $allocation) {

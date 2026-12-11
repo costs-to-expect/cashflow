@@ -41,7 +41,6 @@ class CategoryHandlingTest extends TestCase
             'starts_on' => '2026-01-01',
             'ends_on' => null,
             'next_run_date' => '2026-10-01',
-            'active' => true,
         ]);
     }
 

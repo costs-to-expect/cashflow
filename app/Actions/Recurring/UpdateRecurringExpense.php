@@ -26,13 +26,26 @@ class UpdateRecurringExpense
         // Only recompute next_run_date if the schedule itself changed -
         // otherwise an unrelated edit (amount, category, ...) would reset an
         // already-advanced schedule back to its first occurrence and risk
-        // re-posting a run that's already happened.
+        // re-posting a run that's already happened. Months already due stay
+        // due, and nothing in the past is added: only creating a template
+        // backfills.
         $scheduleChanged = $dayOfMonth !== $recurringExpense->day_of_month
             || ! $startsOn->isSameDay($recurringExpense->starts_on);
 
-        $nextRunDate = $scheduleChanged
-            ? ($this->nextRunDate)($dayOfMonth, $startsOn)
-            : $recurringExpense->next_run_date;
+        // A template that had ended and no longer has, because its end date
+        // was cleared or moved out, carries on from today. What fell in
+        // between isn't posted, as when a disabled one is restored: it was
+        // switched off for that time, and months at a time showing up when
+        // someone changes a date would be a surprise.
+        $endsOn = filled($expense['ends_on'] ?? null) ? Carbon::parse($expense['ends_on'])->startOfDay() : null;
+        $resumed = $recurringExpense->hasEnded()
+            && ($endsOn === null || $recurringExpense->next_run_date->lte($endsOn));
+
+        $nextRunDate = match (true) {
+            $resumed => $this->nextRunDate->upcoming($dayOfMonth, $startsOn),
+            $scheduleChanged => $this->nextRunDate->edited($dayOfMonth, $startsOn, $recurringExpense->next_run_date),
+            default => $recurringExpense->next_run_date,
+        };
 
         DB::transaction(function () use ($recurringExpense, $expense, $allocations, $nextRunDate, $dayOfMonth, $startsOn) {
             $recurringExpense->update([

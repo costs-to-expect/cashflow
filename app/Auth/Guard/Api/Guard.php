@@ -16,6 +16,16 @@ class Guard implements GuardContract
 
     private array $errors = [];
 
+    /**
+     * What the last successful attempt() was given. The cookies it queues
+     * aren't readable until the next request, so anything that needs the new
+     * token and user straight away (queueing recurring expenses at sign-in)
+     * takes them from here.
+     */
+    private ?string $signedInBearer = null;
+
+    private ?string $signedInUserId = null;
+
     public function __construct(
         private readonly UserProvider $userProvider,
         private readonly Request $request,
@@ -52,7 +62,26 @@ class Guard implements GuardContract
         Cookie::queue(config('app.api.cookie_bearer'), (string) $response['content']['token'], $lifetime);
         Cookie::queue(config('app.api.cookie_user'), (string) $response['content']['id'], $lifetime);
 
+        $this->signedInBearer = (string) $response['content']['token'];
+        $this->signedInUserId = (string) $response['content']['id'];
+
         return true;
+    }
+
+    /**
+     * The bearer token of the sign-in that just succeeded in this request, null if there wasn't one.
+     */
+    public function signedInBearer(): ?string
+    {
+        return $this->signedInBearer;
+    }
+
+    /**
+     * The API user id of the sign-in that just succeeded in this request, null if there wasn't one.
+     */
+    public function signedInUserId(): ?string
+    {
+        return $this->signedInUserId;
     }
 
     public function errors(): array
@@ -115,5 +144,7 @@ class Guard implements GuardContract
         Cookie::queue(Cookie::forget(config('app.api.cookie_user')));
 
         $this->user = null;
+        $this->signedInBearer = null;
+        $this->signedInUserId = null;
     }
 }

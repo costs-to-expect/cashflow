@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ResourceType extends Model
 {
+    public const EXPENSE_ITEM_TYPE = 'allocated-expense';
+
     protected $fillable = [
         'user_id',
         'name',
@@ -47,10 +49,19 @@ class ResourceType extends Model
         Setting::set('categories_enabled', $enabled ? '1' : '0', $this);
     }
 
+    /**
+     * Whether this resource type's items are plain expenses (allocated-expense),
+     * the only kind recurring expenses can post to.
+     */
+    public function tracksExpenses(): bool
+    {
+        return $this->item_type === self::EXPENSE_ITEM_TYPE;
+    }
+
     public function itemTypeLabel(): string
     {
         return match ($this->item_type) {
-            'allocated-expense' => 'Expense tracking',
+            self::EXPENSE_ITEM_TYPE => 'Expense tracking',
             'allocated-transaction' => 'Transaction tracking',
             default => $this->item_type,
         };
