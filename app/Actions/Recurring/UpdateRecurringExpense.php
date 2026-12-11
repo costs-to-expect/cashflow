@@ -26,12 +26,13 @@ class UpdateRecurringExpense
         // Only recompute next_run_date if the schedule itself changed -
         // otherwise an unrelated edit (amount, category, ...) would reset an
         // already-advanced schedule back to its first occurrence and risk
-        // re-posting a run that's already happened.
+        // re-posting a run that's already happened. Counted from today (or a
+        // start date still to come): only creating a template backfills.
         $scheduleChanged = $dayOfMonth !== $recurringExpense->day_of_month
             || ! $startsOn->isSameDay($recurringExpense->starts_on);
 
         $nextRunDate = $scheduleChanged
-            ? ($this->nextRunDate)($dayOfMonth, $startsOn)
+            ? $this->nextRunDate->upcoming($dayOfMonth, $startsOn)
             : $recurringExpense->next_run_date;
 
         DB::transaction(function () use ($recurringExpense, $expense, $allocations, $nextRunDate, $dayOfMonth, $startsOn) {

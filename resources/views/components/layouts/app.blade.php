@@ -25,9 +25,11 @@
                             </a>
                         @endforeach
 
-                        <a href="{{ route('recurring.index', $currentResourceType) }}" class="text-sm text-white/70 hover:text-white {{ request()->routeIs('recurring.*') ? 'font-semibold text-white' : '' }}">
-                            Recurring
-                        </a>
+                        @if ($currentResourceType->tracksExpenses())
+                            <a href="{{ route('recurring.index', $currentResourceType) }}" class="text-sm text-white/70 hover:text-white {{ request()->routeIs('recurring.*') ? 'font-semibold text-white' : '' }}">
+                                Recurring
+                            </a>
+                        @endif
                         <a href="{{ route('settings.index', $currentResourceType) }}" class="text-sm text-white/70 hover:text-white {{ request()->routeIs('settings.*') ? 'font-semibold text-white' : '' }}">
                             Settings
                         </a>
@@ -68,7 +70,9 @@
                         </a>
                     @endforeach
 
-                    <a href="{{ route('recurring.index', $currentResourceType) }}" class="block py-1 text-sm text-white/70 {{ request()->routeIs('recurring.*') ? 'font-semibold text-white' : '' }}">Recurring</a>
+                    @if ($currentResourceType->tracksExpenses())
+                        <a href="{{ route('recurring.index', $currentResourceType) }}" class="block py-1 text-sm text-white/70 {{ request()->routeIs('recurring.*') ? 'font-semibold text-white' : '' }}">Recurring</a>
+                    @endif
                     <a href="{{ route('settings.index', $currentResourceType) }}" class="block py-1 text-sm text-white/70 {{ request()->routeIs('settings.*') ? 'font-semibold text-white' : '' }}">Settings</a>
                 @endif
 

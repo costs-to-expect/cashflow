@@ -52,7 +52,6 @@ class RecurringTriggersTest extends TestCase
             'day_of_month' => 5,
             'starts_on' => '2026-08-05',
             'next_run_date' => '2026-09-05',
-            'active' => true,
         ]);
 
         $template->allocations()->create(['resource_id' => 'r-1', 'percentage' => 100, 'sort_order' => 0]);

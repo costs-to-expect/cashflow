@@ -59,7 +59,7 @@ class PostDueRecurringExpensesTest extends TestCase
     {
         Bus::fake();
         $this->template(['next_run_date' => '2026-12-20']);
-        $this->template(['active' => false]);
+        $this->template()->delete();
         $this->template(['ends_on' => '2026-09-30']);
 
         (new PostDueRecurringExpenses('u-1', 'token'))->handle();

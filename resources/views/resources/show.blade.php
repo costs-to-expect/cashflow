@@ -26,7 +26,9 @@
             {{-- Stacked full-width on mobile, side by side from sm up. --}}
             <div class="mt-6 flex flex-col gap-2 sm:flex-row">
                 <x-button variant="hero" :href="route('expenses.create', ['resourceType' => $currentResourceType, 'resource_id' => $resource['id']])">Add Expense for {{ $resource['name'] }}</x-button>
-                <x-button variant="ghost" :href="route('recurring.index', $currentResourceType)">Recurring</x-button>
+                @if ($currentResourceType->tracksExpenses())
+                    <x-button variant="ghost" :href="route('recurring.index', $currentResourceType)">Recurring</x-button>
+                @endif
             </div>
         </x-hero>
     </div>

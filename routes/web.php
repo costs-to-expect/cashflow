@@ -15,6 +15,7 @@ use App\Http\Controllers\View\ResourceTypeController as ResourceTypeView;
 use App\Http\Controllers\View\SeoController;
 use App\Http\Controllers\View\SettingsController as SettingsView;
 use App\Http\Middleware\EnsureCategoriesEnabled;
+use App\Http\Middleware\EnsureExpenseResourceType;
 use App\Http\Middleware\QueueRecurringExpensesDaily;
 use App\Http\Middleware\ResolveResourceType;
 use Illuminate\Support\Facades\Route;
@@ -54,13 +55,17 @@ Route::middleware(['auth', QueueRecurringExpensesDaily::class])->group(function 
         Route::post('/resources/{resource_id}/expenses/{item_id}/update', [ExpenseAction::class, 'update'])->name('expenses.update');
         Route::post('/resources/{resource_id}/expenses/{item_id}/delete', [ExpenseAction::class, 'destroy'])->name('expenses.delete');
 
-        Route::get('/recurring', [RecurringView::class, 'index'])->name('recurring.index');
-        Route::get('/recurring/create', [RecurringView::class, 'create'])->name('recurring.create');
-        Route::post('/recurring', [RecurringAction::class, 'store'])->name('recurring.store');
-        Route::get('/recurring/{recurringExpense}/edit', [RecurringView::class, 'edit'])->name('recurring.edit');
-        Route::post('/recurring/{recurringExpense}/update', [RecurringAction::class, 'update'])->name('recurring.update');
-        Route::post('/recurring/{recurringExpense}/toggle', [RecurringAction::class, 'toggle'])->name('recurring.toggle');
-        Route::post('/recurring/{recurringExpense}/delete', [RecurringAction::class, 'destroy'])->name('recurring.delete');
+        // Recurring expenses only exist for resource types that track expenses.
+        Route::middleware(EnsureExpenseResourceType::class)->group(function () {
+            Route::get('/recurring', [RecurringView::class, 'index'])->name('recurring.index');
+            Route::get('/recurring/create', [RecurringView::class, 'create'])->name('recurring.create');
+            Route::post('/recurring', [RecurringAction::class, 'store'])->name('recurring.store');
+            Route::get('/recurring/{recurringExpense}/edit', [RecurringView::class, 'edit'])->name('recurring.edit');
+            Route::post('/recurring/{recurringExpense}/update', [RecurringAction::class, 'update'])->name('recurring.update');
+            Route::post('/recurring/{recurringExpense}/disable', [RecurringAction::class, 'disable'])->name('recurring.disable');
+            // A disabled one is soft-deleted, so only this route looks for those.
+            Route::post('/recurring/{recurringExpense}/restore', [RecurringAction::class, 'restore'])->name('recurring.restore')->withTrashed();
+        });
 
         Route::get('/settings', [SettingsView::class, 'index'])->name('settings.index');
 

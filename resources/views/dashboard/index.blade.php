@@ -56,7 +56,9 @@
                 <div class="mt-7 flex flex-wrap gap-2">
                     <x-button variant="hero" :href="route('expenses.create', $currentResourceType)">Add expense</x-button>
                     <x-button variant="ghost" :href="route('expenses.create', ['resourceType' => $currentResourceType, 'split' => 1])">Add split expense</x-button>
-                    <x-button variant="ghost" :href="route('recurring.index', $currentResourceType)">Recurring</x-button>
+                    @if ($currentResourceType->tracksExpenses())
+                        <x-button variant="ghost" :href="route('recurring.index', $currentResourceType)">Recurring</x-button>
+                    @endif
                     <x-button variant="ghost" :href="route('resources.create', $currentResourceType)">Add {{ strtolower($resourceTermSingular) }}</x-button>
                 </div>
             </x-hero>

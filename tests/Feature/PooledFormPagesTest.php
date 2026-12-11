@@ -65,7 +65,6 @@ class PooledFormPagesTest extends TestCase
             'day_of_month' => 1,
             'starts_on' => '2026-01-01',
             'next_run_date' => '2026-10-01',
-            'active' => true,
         ]);
 
         $recurring->allocations()->create(['resource_id' => 'r-1', 'percentage' => 100, 'sort_order' => 0]);

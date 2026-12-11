@@ -219,7 +219,7 @@ class PostRecurringExpenseJobTest extends TestCase
         $this->assertSame(6, RecurringExpenseRunItem::count());
     }
 
-    public function test_a_template_deleted_since_the_job_was_queued_is_ignored(): void
+    public function test_a_template_disabled_since_the_job_was_queued_is_ignored(): void
     {
         $template = $this->template();
         $job = $this->job($template);

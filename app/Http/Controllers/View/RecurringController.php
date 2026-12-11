@@ -22,6 +22,7 @@ class RecurringController extends Controller
 
         return view('recurring.index', [
             'recurringExpenses' => RecurringExpense::query()->where('resource_type_id', $resourceType->id)->with('allocations')->orderBy('name')->get(),
+            'disabledExpenses' => RecurringExpense::onlyTrashed()->where('resource_type_id', $resourceType->id)->orderBy('name')->get(),
             'resourcesById' => collect($this->content($responses[RequestPool::RESOURCES]))->keyBy('id')->all(),
             'currenciesById' => collect($this->content($responses[RequestPool::CURRENCIES]))->keyBy('id')->all(),
         ]);

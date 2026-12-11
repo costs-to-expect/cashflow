@@ -10,11 +10,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
+/**
+ * "Disabled" is a soft delete: a disabled template is out of every default
+ * query (so nothing posts for it, and it can't be edited) and can be
+ * restored. Its allocations and run history are kept.
+ */
 class RecurringExpense extends Model
 {
     use HasFactory;
+    use SoftDeletes;
+
+    /** How far back a new template's start date may be, each month back being an expense it posts. */
+    public const BACKFILL_MONTHS = 24;
 
     protected $fillable = [
         'resource_type_id',
@@ -31,7 +41,6 @@ class RecurringExpense extends Model
         'next_run_date',
         'last_error',
         'last_failed_at',
-        'active',
     ];
 
     protected $casts = [
@@ -39,15 +48,14 @@ class RecurringExpense extends Model
         'starts_on' => 'date',
         'ends_on' => 'date',
         'last_failed_at' => 'datetime',
-        'active' => 'boolean',
         'day_of_month' => 'integer',
     ];
 
     /**
-     * Templates with an occurrence waiting to post: active, next_run_date
-     * reached, and not past ends_on - an ended template's next_run_date
-     * stays put beyond its end date, so without that last condition it
-     * would look due forever.
+     * Templates with an occurrence waiting to post: not disabled (the default
+     * soft-delete scope), next_run_date reached, and not past ends_on - an
+     * ended template's next_run_date stays put beyond its end date, so
+     * without that last condition it would look due forever.
      *
      * @param  Builder<RecurringExpense>  $query
      */
@@ -55,8 +63,7 @@ class RecurringExpense extends Model
     {
         $today ??= Carbon::today();
 
-        $query->where('active', true)
-            ->where('next_run_date', '<=', $today)
+        $query->where('next_run_date', '<=', $today)
             ->where(fn (Builder $query) => $query->whereNull('ends_on')->orWhereColumn('next_run_date', '<=', 'ends_on'));
     }
 
@@ -67,9 +74,7 @@ class RecurringExpense extends Model
     {
         $today ??= Carbon::today();
 
-        return $this->active
-            && $this->next_run_date->lte($today)
-            && ! $this->hasEnded();
+        return $this->next_run_date->lte($today) && ! $this->hasEnded();
     }
 
     /**
@@ -97,15 +102,42 @@ class RecurringExpense extends Model
     }
 
     /**
+     * How many occurrences are waiting to post: from next_run_date up to
+     * today, or ends_on if that comes first.
+     */
+    public function dueCount(?CarbonInterface $today = null): int
+    {
+        $today ??= Carbon::today();
+        $limit = $this->ends_on !== null && $this->ends_on->lt($today) ? $this->ends_on : $today;
+
+        $count = 0;
+
+        for ($date = $this->next_run_date; $date->lte($limit); $date = $this->occurrenceAfter($date)) {
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
      * Advance next_run_date by one month, clamped to the last day of the
      * target month when day_of_month doesn't exist there (e.g. 31st in Feb).
      */
     public function advanceNextRunDate(): void
     {
-        $next = $this->next_run_date->copy()->addMonthNoOverflow()->startOfMonth();
-        $daysInMonth = $next->daysInMonth;
-
-        $this->next_run_date = $next->day(min($this->day_of_month, $daysInMonth));
+        $this->next_run_date = $this->occurrenceAfter($this->next_run_date);
         $this->save();
+    }
+
+    /**
+     * The occurrence a month after the given one. Always worked out from
+     * day_of_month, not the date it is given, so a 31st that was clamped to
+     * 28 Feb is back on the 31st in March.
+     */
+    private function occurrenceAfter(CarbonInterface $date): Carbon
+    {
+        $next = Carbon::instance($date)->addMonthNoOverflow()->startOfMonth();
+
+        return $next->day(min($this->day_of_month, $next->daysInMonth));
     }
 }

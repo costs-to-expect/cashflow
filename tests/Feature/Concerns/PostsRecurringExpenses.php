@@ -82,7 +82,6 @@ trait PostsRecurringExpenses
             'starts_on' => '2026-08-05',
             'ends_on' => null,
             'next_run_date' => '2026-10-05',
-            'active' => true,
         ]);
 
         foreach ($allocations as $index => [$resourceId, $percentage]) {
