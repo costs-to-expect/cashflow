@@ -86,4 +86,51 @@ class NextRunDateTest extends TestCase
     {
         $this->assertSame('2026-12-11', (new NextRunDate)->upcoming(11, Carbon::parse('2026-01-01'))->toDateString());
     }
+
+    // ---- edited(): where a template goes after its day or start date changes
+
+    public function test_edited_keeps_a_date_that_is_already_due(): void
+    {
+        $this->assertSame('2026-10-05', (new NextRunDate)->edited(10, Carbon::parse('2026-01-05'), Carbon::parse('2026-10-05'))->toDateString());
+    }
+
+    public function test_edited_keeps_a_date_that_is_today(): void
+    {
+        $this->assertSame('2026-12-11', (new NextRunDate)->edited(20, Carbon::parse('2026-01-05'), Carbon::parse('2026-12-11'))->toDateString());
+    }
+
+    public function test_edited_ignores_the_time_of_day_of_the_date_it_keeps(): void
+    {
+        $kept = (new NextRunDate)->edited(10, Carbon::parse('2026-01-05'), Carbon::parse('2026-10-05 17:30:00'));
+
+        $this->assertSame('2026-10-05 00:00:00', $kept->toDateTimeString());
+    }
+
+    public function test_edited_counts_from_today_when_nothing_is_due(): void
+    {
+        $this->assertSame('2026-12-20', (new NextRunDate)->edited(20, Carbon::parse('2026-01-05'), Carbon::parse('2027-01-05'))->toDateString());
+        $this->assertSame('2027-01-05', (new NextRunDate)->edited(5, Carbon::parse('2026-01-05'), Carbon::parse('2027-01-05'))->toDateString());
+    }
+
+    public function test_edited_moves_a_due_date_forward_to_a_start_date_after_it(): void
+    {
+        // Oct 5 is owed, but the template now starts on the 20th of Nov: the first 5th from then is Dec 5.
+        $this->assertSame('2026-12-05', (new NextRunDate)->edited(5, Carbon::parse('2026-11-20'), Carbon::parse('2026-10-05'))->toDateString());
+    }
+
+    public function test_edited_with_a_start_date_still_to_come_waits_for_it(): void
+    {
+        $this->assertSame('2027-01-20', (new NextRunDate)->edited(20, Carbon::parse('2026-12-25'), Carbon::parse('2026-10-05'))->toDateString());
+    }
+
+    public function test_edited_does_not_change_the_dates_it_is_given(): void
+    {
+        $startsOn = Carbon::parse('2026-11-20 08:00:00');
+        $current = Carbon::parse('2026-10-05 17:30:00');
+
+        (new NextRunDate)->edited(5, $startsOn, $current);
+
+        $this->assertSame('2026-11-20 08:00:00', $startsOn->toDateTimeString());
+        $this->assertSame('2026-10-05 17:30:00', $current->toDateTimeString());
+    }
 }

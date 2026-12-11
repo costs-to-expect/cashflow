@@ -16,8 +16,8 @@
                 @php($status = $recurringExpense->status())
 
                 <li class="px-4 py-4 sm:px-5">
-                    <div @class(['flex flex-wrap items-start justify-between gap-x-4 gap-y-1', 'opacity-60' => $status === RecurringExpenseStatus::Ended])>
-                        <div class="min-w-0">
+                    <div @class(['flex items-start justify-between gap-x-4', 'opacity-60' => $status === RecurringExpenseStatus::Ended])>
+                        <div class="min-w-0 flex-1">
                             <p class="font-medium text-gray-900">{{ $recurringExpense->name }}</p>
                             <p class="mt-0.5 text-xs text-gray-500">
                                 {{ $recurringExpense->allocations->map(fn ($a) => ($resourcesById[$a->resource_id]['name'] ?? '?').' ('.$a->percentage.'%)')->implode(', ') }}

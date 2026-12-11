@@ -76,7 +76,16 @@ class RecurringController extends Controller
             $validated['allocations'],
         );
 
-        return $this->redirectForApiResult($result, 'recurring.index', ['resourceType' => $resourceType], "{$validated['name']} has been updated.");
+        $message = "{$validated['name']} has been updated.";
+
+        // An edit can leave something due (a template that was stuck on a
+        // failure and has just been fixed, or a day that is today), and it
+        // shouldn't wait for tomorrow's check to try again.
+        if ($result->ok) {
+            $message .= $this->postDueNow($request, $recurringExpense);
+        }
+
+        return $this->redirectForApiResult($result, 'recurring.index', ['resourceType' => $resourceType], $message);
     }
 
     public function disable(ResourceType $resourceType, RecurringExpense $recurringExpense, DisableRecurringExpense $disableRecurringExpense): RedirectResponse
@@ -104,10 +113,11 @@ class RecurringController extends Controller
     }
 
     /**
-     * When a template is created or restored with something already due (a
-     * start date in the past, or today being its day) there's no reason to
-     * wait for the next sign-in: queue it now, with this request's own
-     * token. Returns what to add to the flash message about it.
+     * When a template is created, restored or edited with something already
+     * due (a start date in the past, today being its day, or a failure that
+     * has just been fixed) there's no reason to wait for the next sign-in:
+     * queue it now, with this request's own token. Returns what to add to the
+     * flash message about it.
      */
     private function postDueNow(Request $request, RecurringExpense $recurringExpense): string
     {

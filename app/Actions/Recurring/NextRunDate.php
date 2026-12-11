@@ -12,8 +12,9 @@ use Illuminate\Support\Carbon;
  *
  * Which date to count from is the caller's decision, because it differs:
  * a new template counts from its start date, so a start date in the past
- * backfills every occurrence since; an edited or restored one counts from
- * today (see upcoming()), so nothing already in the past is posted.
+ * backfills every occurrence since; a restored one counts from today (see
+ * upcoming()), so nothing it missed is posted; an edited one keeps whatever
+ * is already owed (see edited()).
  */
 class NextRunDate
 {
@@ -34,6 +35,31 @@ class NextRunDate
         }
 
         return $candidate;
+    }
+
+    /**
+     * Where a template goes next after its day of the month or start date was
+     * edited.
+     *
+     * Months that are already due stay due: the next run date is left where it
+     * was, so what is owed still posts (a half posted month finishes under the
+     * same date, rather than starting again under a new one) and the months
+     * after it follow the new day. The exception is a start date moved to
+     * after it, which can't post anything from before the start. With nothing
+     * due it counts from today, as upcoming() does, so editing never
+     * back-posts.
+     */
+    public function edited(int $dayOfMonth, CarbonInterface $startsOn, CarbonInterface $current): Carbon
+    {
+        $current = Carbon::instance($current)->startOfDay();
+
+        if ($current->gt(Carbon::today())) {
+            return $this->upcoming($dayOfMonth, $startsOn);
+        }
+
+        $firstOnOrAfterStart = ($this)($dayOfMonth, $startsOn);
+
+        return $current->gt($firstOnOrAfterStart) ? $current : $firstOnOrAfterStart;
     }
 
     /**
