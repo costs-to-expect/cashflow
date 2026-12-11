@@ -21,7 +21,13 @@ class RecurringController extends Controller
         $responses = $this->api->pool(fn (RequestPool $pool) => $pool->navigation()->currencies());
 
         return view('recurring.index', [
-            'recurringExpenses' => RecurringExpense::query()->where('resource_type_id', $resourceType->id)->with('allocations')->orderBy('name')->get(),
+            // The date of the latest completed run (a run is claimed before it posts, so an unfinished one doesn't count).
+            'recurringExpenses' => RecurringExpense::query()
+                ->where('resource_type_id', $resourceType->id)
+                ->with('allocations')
+                ->withMax(['runs as last_posted_on' => fn ($query) => $query->whereNotNull('completed_at')], 'run_date')
+                ->orderBy('name')
+                ->get(),
             'disabledExpenses' => RecurringExpense::onlyTrashed()->where('resource_type_id', $resourceType->id)->orderBy('name')->get(),
             'resourcesById' => collect($this->content($responses[RequestPool::RESOURCES]))->keyBy('id')->all(),
             'currenciesById' => collect($this->content($responses[RequestPool::CURRENCIES]))->keyBy('id')->all(),

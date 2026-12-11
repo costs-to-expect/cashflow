@@ -49,6 +49,9 @@ class RecurringExpense extends Model
         'ends_on' => 'date',
         'last_failed_at' => 'datetime',
         'day_of_month' => 'integer',
+        // Not a column: the date of the latest completed run, when the list loads it
+        // (withMax), so the Recurring page can say when each one last posted.
+        'last_posted_on' => 'date',
     ];
 
     /**
@@ -84,6 +87,21 @@ class RecurringExpense extends Model
     public function hasEnded(): bool
     {
         return $this->ends_on !== null && $this->next_run_date->gt($this->ends_on);
+    }
+
+    /**
+     * What to tell the user about it. Ended wins, there is nothing left to
+     * post whatever happened before; then a failure, which is the more useful
+     * thing to say about something that is also due.
+     */
+    public function status(?CarbonInterface $today = null): RecurringExpenseStatus
+    {
+        return match (true) {
+            $this->hasEnded() => RecurringExpenseStatus::Ended,
+            $this->last_error !== null => RecurringExpenseStatus::Failed,
+            $this->isDue($today) => RecurringExpenseStatus::Due,
+            default => RecurringExpenseStatus::Scheduled,
+        };
     }
 
     public function resourceType(): BelongsTo
